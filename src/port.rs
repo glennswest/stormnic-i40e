@@ -226,8 +226,10 @@ pub fn port_fec<B: Bus>(b: &mut B, aq: &mut AdminQ, link: &Link) -> PortFec<B::E
 
 /// The one line a port reports at bind: driver, PCI address, PCI ID, part,
 /// port, MAC, media, speed, FEC and link. A port without link, or off its
-/// standard FEC, is an `error:` line, never a quiet one. `detail` says the
-/// firmware error when the FEC could not be read or set.
+/// standard FEC, or one whose PHY configuration could not be read or set
+/// (even on an up link at its standard FEC), is an `error:` line, never a
+/// quiet one. `detail` says the firmware error when the FEC could not be
+/// read or set.
 pub struct PortLine<'a, A: core::fmt::Display, E> {
     pub version: &'a str,
     pub at: A,
@@ -242,15 +244,15 @@ pub struct PortLine<'a, A: core::fmt::Display, E> {
 }
 
 impl<A: core::fmt::Display, E> PortLine<'_, A, E> {
-    /// Why the FEC was not set, if it was not.
-    fn why(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    /// Why the FEC was not set, if it was not, after `sep`.
+    fn why(&self, f: &mut core::fmt::Formatter<'_>, sep: &str) -> core::fmt::Result {
         let what = match self.fec.set {
-            FecSet::NoPhyTypes => return f.write_str("; FEC not set: the firmware lists no PHY type"),
-            FecSet::Unread(_) => "; FEC not read",
-            FecSet::Refused(_) => "; FEC not set (Set PHY Config)",
+            FecSet::NoPhyTypes => return write!(f, "{sep}FEC not set: the firmware lists no PHY type"),
+            FecSet::Unread(_) => "FEC not read",
+            FecSet::Refused(_) => "FEC not set (Set PHY Config)",
             _ => return Ok(()),
         };
-        f.write_str(what)?;
+        write!(f, "{sep}{what}")?;
         match self.detail {
             Some(d) => write!(f, ": {d}"),
             None => Ok(()),
@@ -286,7 +288,11 @@ impl<A: core::fmt::Display, E> core::fmt::Display for PortLine<'_, A, E> {
                 if matches!(self.fec.set, FecSet::Written) {
                     f.write_str("; it was set, the firmware runs another")?;
                 }
-                self.why(f)?;
+                self.why(f, "; ")?;
+            } else if self.fec.error().is_some() {
+                // On its standard FEC, but a PHY command failed: still an
+                // error line, never a quiet one (finding ed51df4d0a5f).
+                self.why(f, ": error: ")?;
             }
             return Ok(());
         }
@@ -304,7 +310,7 @@ impl<A: core::fmt::Display, E> core::fmt::Display for PortLine<'_, A, E> {
             return write!(f, "the firmware does not run this media (PHY type {:#04x}{kind})", l.phy_type);
         }
         write!(f, "no link after {} ms", self.waited_ms)?;
-        self.why(f)?;
+        self.why(f, "; ")?;
         if standard == Fec::Rs {
             f.write_str(" (the link partner must run RS-FEC too, IEEE 802.3 Clause 108; check the cable and the switch port)")
         } else {

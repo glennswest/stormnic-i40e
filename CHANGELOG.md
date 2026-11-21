@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### 2026-11-21
+- **fix:** #10 (finding ed51df4d0a5f): an up port on its standard FEC whose Get PHY Abilities failed got a quiet `link UP` line: the firmware error was said only when the running FEC was off its standard, so the failed command reached the trace alone. The port line now says `: error: FEC not read: <firmware error>` (or the refused Set PHY Config) on an up link whenever a PHY command failed, whatever FEC runs
+- **test:** test/i40e.rs: Get PHY Abilities refused on an up 25G port running RS and on an up 10G port running none gives an error line (with and without the detail); an up standard port read fine stays a quiet line
+- **docs:** README: the unread-PHY error line on an up link
+
 ### 2026-11-20
 - **fix:** #9 (finding 9b7243b167eb): `Fec::of_config` took the FEC ability bits (which encodings the PHY supports) as requests, so a down 25G port whose configuration had only RS ability (0x02) counted as already configured for RS and was never written, leaving an RS partner down; and a port of other media with abilities only counted as off its standard. An encoding is now read as asked for only by its request bit with its ability (or auto); the simulator's running FEC follows the same rule
 - **test:** test/i40e.rs: configuration bytes with abilities only, requests only and both; a down 25G port with RS ability only gets RS requested and links; a down 10G port with abilities only is not written

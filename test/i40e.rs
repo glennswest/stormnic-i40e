@@ -648,6 +648,47 @@ fn an_unread_phy_configuration_is_reported() {
 }
 
 #[test]
+fn an_unread_phy_configuration_on_an_up_standard_link_is_an_error_line() {
+    // finding ed51df4d0a5f: link UP on its standard FEC, Get PHY Abilities
+    // refused; the default line still says the failed command.
+    let (_mem, mut nic, dma) = setup();
+    nic.with_media(0x21, RS);
+    nic.phy_cfg.fec = FEC_ABILITY_RS | FEC_REQUEST_RS;
+    nic.refuse = Some((OP_GET_PHY_ABILITIES, 5));
+    let (r, _, _) = bring(&mut nic, dma);
+    let up = r.unwrap();
+    assert!(up.link.up);
+    assert_eq!(up.link.fec(), Fec::Rs);
+    assert!(matches!(up.fec.set, FecSet::Unread(Error::Admin { opcode: OP_GET_PHY_ABILITIES, .. })));
+    let l = line(&up, Some(&"firmware error 5"));
+    assert!(l.ends_with("speed 25 Gb/s, FEC rs, link UP: error: FEC not read: firmware error 5"), "{l}");
+    // Without the detail the line is still an error line.
+    assert!(line(&up, None).ends_with("FEC rs, link UP: error: FEC not read"), "{}", line(&up, None));
+
+    // The same on a 10G port, whose standard is none.
+    let (_mem, mut nic, dma) = setup();
+    nic.with_media(0x14, 0);
+    nic.refuse = Some((OP_GET_PHY_ABILITIES, 5));
+    let (r, _, _) = bring(&mut nic, dma);
+    let up = r.unwrap();
+    assert!(up.link.up);
+    let l = line(&up, Some(&"firmware error 5"));
+    assert!(l.ends_with("speed 10 Gb/s, FEC none, link UP: error: FEC not read: firmware error 5"), "{l}");
+}
+
+#[test]
+fn an_up_standard_link_read_fine_is_a_quiet_line() {
+    let (_mem, mut nic, dma) = setup();
+    nic.with_media(0x21, RS);
+    nic.phy_cfg.fec = FEC_ABILITY_RS | FEC_REQUEST_RS;
+    let (r, _, _) = bring(&mut nic, dma);
+    let up = r.unwrap();
+    assert_eq!(up.fec.set, FecSet::Kept);
+    let l = line(&up, None);
+    assert!(l.ends_with("speed 25 Gb/s, FEC rs, link UP") && !l.contains("error"), "{l}");
+}
+
+#[test]
 fn no_phy_types_writes_nothing() {
     let (_mem, mut nic, dma) = setup();
     nic.with_media(0x21, RS);

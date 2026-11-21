@@ -42,7 +42,9 @@ link, e.g.
 A port without link, or off its standard FEC, is an error line:
 `…, media 25GBASE-SR, speed none, FEC rs, link DOWN: error: no link after 4000 ms (the link partner must run RS-FEC too, IEEE 802.3 Clause 108; check the cable and the switch port)`;
 no module (`media none … no module or cable`), a module the firmware does
-not run, and a refused Set PHY Config are said the same way. The firmware
+not run, and a refused Set PHY Config are said the same way, and so is a
+Get PHY Abilities that failed, even on an up link at its standard FEC
+(`…, FEC rs, link UP: error: FEC not read: …`). The firmware
 version and "verified in simulation only" are in the trace. The full trace with
 `StormnicVerbose` set or `--features verbose`. The variable lives under the vendor GUID shared by all stormnic drivers (`ce1479a2-eab9-4176-b0ad-c909ea5b8e0b`), so one `setvar` turns them all verbose. Without it, trace lines are kept and printed only ahead of a failure.
 
