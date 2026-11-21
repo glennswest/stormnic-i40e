@@ -93,10 +93,12 @@ sc-build scripts/test-host.sh      # core against the simulated X710 (test/sim.r
       snp 20, trace 3, decode 6); `sc-build scripts/check-driver.sh` at
       9935243 x86_64 73,728 B (sha256 ec2a372b…6e56), aarch64 68,608 B,
       PE32+ subsystem 11, clippy clean.
-- [ ] #10 (minor, finding ed51df4d0a5f) — port.rs:280: a Get PHY Abilities
+- [x] #10 (minor, finding ed51df4d0a5f) — port.rs:280: a Get PHY Abilities
       failure vanished from the default line of an up port on its standard
-      FEC. Now an error line whenever a PHY command failed. In progress:
-      fix + tests in test/i40e.rs.
+      FEC. Now an error line whenever a PHY command failed. Done at 9169f42:
+      `sc-build scripts/test-host.sh` passed (i40e incl. 2 new tests, snp 20,
+      trace 3, decode 6); `sc-build scripts/check-driver.sh` x86_64 74,240 B
+      (sha256 070b5ad8…2188), aarch64 68,608 B, PE32+ subsystem 11, clippy clean.
 - [ ] #2 — run it on a real 700-series NIC (none in the lab), including #5's
       per-port line (standard FEC, link UP; on an XXV710 at 25G: `FEC rs`); only then pin in
       stormbootx's nic-drivers (stormbootx#71) and put it on the rustnic media
